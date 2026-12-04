@@ -88,13 +88,13 @@
 <p>Many modern systems train neural networks on large labeled datasets. We wanted a simple system that we can fully explain, so we only used classical computer vision methods from class. Our main idea is a verification step: every lane has to pass a few checks before we report it. When a lane is not clear enough, the system leaves it out instead of making an unreliable guess.</p>
 
 <h2 id="approach">Approach</h2>
-<p>We wrote the code in Python in Google Colab. We used library functions from OpenCV (blur, color conversion, Canny [1], connected components, dilate, Hough lines [2], drawing), scikit-image (skeletonize [3]), NumPy and Pillow, but we did not use any existing lane detection code. One function, <code>check_lanes()</code>, takes one picture and gives back the lanes with their names. It has 3 parts and 14 small steps. Figure 2 shows the steps on one of our photos.</p>
+<p>We wrote the code in Python in Google Colab. We used library functions from OpenCV (blur, color conversion, Canny [1], connected components, dilate, Hough lines [2], drawing), scikit-image (skeletonize [3]), NumPy, Pillow, and the image loading and display helpers from our homework, but we did not use any existing lane detection code. One function, <code>check_lanes()</code>, takes one picture and gives back the lanes with their names. It has 3 parts and 14 small steps. Figure 2 shows the steps on one of our photos.</p>
 
 <h3>Part 1: Find the road (Steps 1 to 4)</h3>
 <p>We make every picture 960 pixels wide (image pyramid, then resize), so the same numbers work for every picture, and blur it a little to remove noise. A road pixel is gray (HLS saturation of 40 or less), smooth (fewer than 8% Canny edge pixels around it), and close to the most common brightness in the lower half of the picture (histogram). A majority vote over a 61&times;61 box fills the holes left by paint and cars. Then we keep only the big regions that reach the bottom of the picture (connected components), because the road always comes to the camera.</p>
 
 <h3>Part 2: Find lane candidates (Steps 5 to 9)</h3>
-<p>White paint is brighter than the road around it: at least 25 levels brighter than a very blurry copy of the picture, so a white line in the shade is still found. Yellow paint has a yellow hue. In a shadow, yellow paint is less colorful, so we use two levels like the two thresholds of Canny: strong yellow is always kept, and weak yellow is kept only if it touches strong yellow. This keeps yellow lines that run into tree shadows, but drops dry grass.</p>
+<p>White paint is brighter than the road around it (at least 25 levels brighter than a very blurry copy of the picture), bright (110 or more) and almost colorless. Because it is compared with the area around it, a white line in the shade can still be found. Yellow paint has a yellow hue. In a shadow, yellow paint is less colorful, so we use two levels like the two thresholds of Canny: strong yellow is always kept, and weak yellow is kept only if it touches strong yellow. This keeps yellow lines that run into tree shadows, but drops dry grass.</p>
 <p>Then we thin the paint to 1 pixel (skeleton) and use the Hough transform to find the strongest straight line that is at least 15 degrees away from flat. We walk along the line, cut it at gaps longer than 40 pixels, and keep the piece with the most paint. Then we erase the line and repeat until no line has 25 votes left. A candidate must be at least 100 pixels long and come toward the camera, so arrows and letters are not counted. White and yellow paint are searched separately, so a white crosswalk can't merge into a yellow line.</p>
 
 <h3>Part 3: Check the candidates (Steps 10 to 14)</h3>
@@ -104,7 +104,7 @@
   <li><b>Is it real paint?</b> Real paint stands out from the road on both sides. At every point we step off the paint to each side and compare. White paint must be at least 25 levels brighter, and yellow paint 25 levels more colorful, than the road on both sides, at 70% of the points or more. Sunny patches are too wide, and the edge of the road or a sidewalk stands out on one side only, so they fail.</li>
   <li><b>Solid or dotted?</b> We walk along the lane, measure how much of it is painted and count the gaps. It is dotted if less than 70% is painted, if it has 3 or more gaps, or if it has one gap of 40 pixels or more. A lane that is less than 35% painted is only a few spots in a row, so it is thrown out.</li>
 </ol>
-<p>The lanes that pass get a name like &ldquo;yellow solid lane&rdquo; or &ldquo;white dotted lane&rdquo; and are drawn on the picture.</p>
+<p>The lanes that pass get a name like &ldquo;yellow solid lane&rdquo; or &ldquo;white dotted lane&rdquo; and are drawn on the picture. (On this website the name boxes are drawn bigger than in our notebook, so they can be read.)</p>
 
 <figure>
   <div class="grid">
@@ -148,8 +148,8 @@
 <h2 id="results">Experiments and Results</h2>
 
 <h3>Data</h3>
-<p>We tested the system on 7 photos that we took with a phone from a car on local roads (IMG_9728 to IMG_9735). They have tree shadows, curves, haze, double yellow lines, dotted lines and yellow hatch marks. For each photo we wrote down which lanes are really there: 25 lanes in total. We also ran the system on 10 other pictures that we did not take (a drawing and road photos). We have no labels for those, so they are only shown as examples at the end.</p>
-<p>We picked the numbers in the checks using our own photos. For example, on our photos solid lanes were 73% to 100% painted and dotted lanes were 46% to 67% painted, so a lane is dotted if less than 70% of it is painted. Because of this, the numbers below are probably better than what we would get on new photos.</p>
+<p>We tested the system on 7 photos that we took with a phone from a car on local roads (IMG_9728 to IMG_9735; there is no IMG_9731). They have tree shadows, curves, haze, double yellow lines, dotted lines and yellow hatch marks. For each photo we wrote down which lanes are really there: 25 lanes in total. We also ran the system on 10 other pictures that we did not take (a drawing and road photos). We have no labels for those, so they are only shown as examples at the end.</p>
+<p>We picked the numbers in the checks using our own photos. For example, on our 7 photos the solid lanes we found were 85% to 100% painted and the dotted lanes were 52% to 59% painted, so a lane is dotted if less than 70% of it is painted. Because of this, the numbers below are probably better than what we would get on new photos.</p>
 
 <h3>How we measured</h3>
 <p>For each photo we count the lanes of each kind (white or yellow, solid or dotted) and compare them with our labels:</p>
@@ -160,7 +160,7 @@
 </ul>
 
 <h3>Does the verification step help?</h3>
-<p class="tcap"><b>Table 1.</b> Results on our 7 photos (25 real lanes), with and without the checks of Part 3.</p>
+<p class="tcap"><b>Table 1.</b> Results on our 7 photos (25 real lanes), with and without the checks of Part 3. In the &ldquo;Part 2 only&rdquo; row, each candidate is still named by color and type, but nothing is thrown out.</p>
 <div class="table-wrap">
 <table>
   <tr><th></th><th>Lanes reported</th><th>Real lanes found</th><th>Extra lanes</th><th>Fully correct photos</th></tr>
