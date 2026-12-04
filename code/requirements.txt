@@ -1,0 +1,9 @@
+# Python packages for Lane_detection_verification.ipynb (Python 3.10 or newer)
+# Tested with opencv-python 5.1 and 4.14, numpy 2.5, scikit-image 0.26
+numpy
+opencv-python
+scikit-image
+scipy
+pillow
+matplotlib
+ipykernel
